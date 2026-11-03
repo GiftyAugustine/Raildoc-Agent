@@ -1,0 +1,17 @@
+[
+  {"question": "What is the maximum applied cant on ballasted track?", "source": "RTDG-01_Track_Alignment.pdf", "section": "2.2 Cant and Cant Deficiency"},
+  {"question": "How much cant deficiency is allowed for freight trains?", "source": "RTDG-01_Track_Alignment.pdf", "section": "2.2 Cant and Cant Deficiency"},
+  {"question": "How is the equilibrium superelevation calculated?", "source": "RTDG-01_Track_Alignment.pdf", "section": "2.2 Cant and Cant Deficiency"},
+  {"question": "When is a clothoid required between straight track and a curve?", "source": "RTDG-01_Track_Alignment.pdf", "section": "2.3 Transition Curves"},
+  {"question": "What is the steepest gradient allowed on a mixed traffic main line?", "source": "RTDG-01_Track_Alignment.pdf", "section": "3.1 Gradients"},
+  {"question": "Minimum radius of vertical curves at crests and sags", "source": "RTDG-01_Track_Alignment.pdf", "section": "3.2 Vertical Curves"},
+  {"question": "Which rail profile and steel grade are standard on main lines?", "source": "RTDG-02_Track_Components.pdf", "section": "2 Rails and Fastenings"},
+  {"question": "Where should head-hardened R350HT rails be used?", "source": "RTDG-02_Track_Components.pdf", "section": "2 Rails and Fastenings"},
+  {"question": "What sleeper spacing is used on secondary lines?", "source": "RTDG-02_Track_Components.pdf", "section": "3 Sleepers and Ballast"},
+  {"question": "How deep must the ballast be under the sleeper?", "source": "RTDG-02_Track_Components.pdf", "section": "3 Sleepers and Ballast"},
+  {"question": "Diverging speed of an EW 60-500-1:12 turnout", "source": "RTDG-02_Track_Components.pdf", "section": "4 Turnouts"},
+  {"question": "When is a movable point frog needed?", "source": "RTDG-02_Track_Components.pdf", "section": "4 Turnouts"},
+  {"question": "Why does water damage the track bed?", "source": "RTDG-03_Drainage.html", "section": "1 Purpose of drainage"},
+  {"question": "Minimum diameter of track drainage pipes", "source": "RTDG-03_Drainage.html", "section": "2 Formation and side ditches"},
+  {"question": "How steep may an embankment slope be?", "source": "RTDG-03_Drainage.html", "section": "3 Earthworks"}
+]

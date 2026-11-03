@@ -1,0 +1,31 @@
+# --- Core (needed to run the app) ---------------------------------------
+# Agent orchestration (LlamaIndex) + LLM connectors
+llama-index-core>=0.12.30
+llama-index-llms-ollama>=0.5.0        # local, free LLMs via Ollama
+llama-index-llms-openai-like>=0.3.0   # any OpenAI-compatible API (OpenAI, Groq, vLLM, ...)
+
+# Vector database + embeddings (HuggingFace ecosystem)
+chromadb>=0.6.0
+sentence-transformers>=3.0.0
+
+# Document preprocessing
+pymupdf>=1.24.0          # fast PDF text + font + table extraction
+beautifulsoup4>=4.12.0   # HTML pages
+lxml>=5.0.0
+pdfplumber>=0.11.0       # fallback PDF parser (pure Python)
+
+# Data science
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4        # HashingEmbedder (offline / CI embeddings)
+matplotlib>=3.8          # evaluation charts
+
+# Serving
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9  # file uploads in FastAPI
+streamlit>=1.38
+python-dotenv>=1.0
+
+# --- Optional -------------------------------------------------------------
+# docling>=2.0   # layout-aware PDF -> Markdown (heavier; uncomment to use --parser docling)

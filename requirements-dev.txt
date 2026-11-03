@@ -1,0 +1,12 @@
+# Lightweight set used by CI to run the unit tests.
+# The tests only touch the pure-Python core, so no GPU / model download is needed.
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
+pdfplumber>=0.11.0
+reportlab>=4.0
+matplotlib>=3.8
+python-dotenv>=1.0
+pytest>=8.0
