@@ -12,6 +12,7 @@ feeds the result back, and repeats until the LLM gives a final answer.
 from __future__ import annotations
 
 import asyncio
+import threading
 from dataclasses import dataclass, field
 
 from .tools import RailToolbox
@@ -56,6 +57,8 @@ class RailDocAgent:
 
         agent_cls = FunctionAgent if mode == "function" else ReActAgent
         self.agent = agent_cls(tools=build_tools(toolbox), llm=llm, system_prompt=SYSTEM_PROMPT, verbose=verbose)
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._lock = threading.Lock()
 
     async def achat(self, message: str, history: list[dict] | None = None) -> AgentAnswer:
         """history = [{"role": "user"|"assistant", "content": "..."}, ...] (previous turns)."""
@@ -77,5 +80,15 @@ class RailDocAgent:
         return AgentAnswer(text=str(result), tool_calls=calls)
 
     def chat(self, message: str, history: list[dict] | None = None) -> AgentAnswer:
-        """Synchronous wrapper for scripts and Streamlit."""
-        return asyncio.run(self.achat(message, history))
+        """Synchronous wrapper for scripts and Streamlit.
+
+        Uses ONE event loop for the agent's whole lifetime. asyncio.run() would create
+        and close a new loop on every call, but the LLM's async HTTP client keeps its
+        connections bound to the loop it first ran in. The next call then fails with
+        "Event loop is closed" (every second question failed in evaluate_answers.py).
+        The lock stops two Streamlit sessions from using the loop at the same time.
+        """
+        with self._lock:
+            if self._loop is None or self._loop.is_closed():
+                self._loop = asyncio.new_event_loop()
+            return self._loop.run_until_complete(self.achat(message, history))
