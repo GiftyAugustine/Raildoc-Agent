@@ -48,7 +48,18 @@ with st.sidebar:
 
     docs = svc.db.list_documents()
     if docs:
-        st.dataframe(pd.DataFrame(docs)[["source", "n_chunks", "n_params"]], hide_index=True, use_container_width=True)
+        table = pd.DataFrame(docs)[["source", "n_chunks", "n_params"]]
+        table["source"] = table["source"].str.rsplit(".", n=1).str[0]  # shorter names fit the sidebar
+        st.dataframe(
+            table,
+            hide_index=True,
+            width="stretch",  # replaces the deprecated use_container_width=True
+            column_config={
+                "source": st.column_config.TextColumn("Document"),
+                "n_chunks": st.column_config.NumberColumn("Chunks", width="small"),
+                "n_params": st.column_config.NumberColumn("Params", width="small"),
+            },
+        )
     else:
         st.info("No documents yet. Run `python scripts/ingest.py data/samples` or upload files.")
 
@@ -91,7 +102,8 @@ if prompt:
                 try:
                     ans = svc.agent().chat(prompt, history)
                 except Exception as exc:
-                    st.error(f"Agent error: {exc}. Is Ollama running? Switch to 'Search only' to test retrieval.")
+                    st.error(f"Agent error: {exc}. Check the LLM settings in .env (Ollama running? API key and model name correct?). "
+                             "Switch to 'Search only' to test retrieval without an LLM.")
                     st.stop()
             st.markdown(ans.text)
             for tc in ans.tool_calls:

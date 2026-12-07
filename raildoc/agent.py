@@ -23,7 +23,8 @@ Rules:
 1. For any factual question, call search_documents or lookup_parameter first. Never rely on memory for limits or values.
 2. For numeric checks (cant, curve radius, gradient), retrieve the limits from the documents, then use the calculator tools.
    Never do the arithmetic yourself.
-3. Cite every fact with the citation shown in the tool output, e.g. [RTDG-01_Track_Alignment.pdf, p. 2, § 2.2 Cant].
+3. Cite every fact with the citation shown in the tool output, in plain square brackets,
+   e.g. [RTDG-01_Track_Alignment.pdf, p. 2, § 2.2 Cant]. Do not use other bracket styles such as 【 】.
 4. If the documents do not contain the answer, say so clearly. Do not guess.
 5. Be concise and state units (mm, m, km/h, per mille)."""
 
