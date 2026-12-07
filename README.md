@@ -187,6 +187,24 @@ This runs the agent on every question of the hard set and checks the final answe
 The checks are simple string rules. They are cheap and deterministic, but strict, so every row marked `CHECK` should be read by hand.
 Full answers are saved to `eval/results/questions_hard_answers.csv`.
 
+**Results** on the hard set (lite setup, `openai/gpt-oss-120b` via Groq, 28 questions, 0 errors):
+
+| Check | Result |
+|---|---|
+| Expected value in the answer | **23 / 23** (100 %). The first run flagged 2, which were correct but worded differently ("31.5 mm – 63 mm", "settle rapidly"); the checks now accept such alternatives |
+| Correct guideline cited | **24 / 24** (100 %) |
+| Unanswerable questions: says "not in the documents" | **4 / 4** (100 %). It never invented an axle load, signalling system, inspection interval or barrier height |
+
+Two observations:
+
+- **The agent beats plain retrieval.** Hybrid search alone puts the right section in the top 3 for 75 % of the hard questions,
+  but the agent answered all of them correctly. It rewrites the user's wording into a better search query, can search again,
+  and uses the exact SQL lookup for table values.
+- **The evaluation found a real bug.** On the first run, every second question failed with `Event loop is closed`. `chat()` used
+  `asyncio.run()`, which closes the event loop after each call while the LLM's HTTP client stays bound to it. The fix keeps one loop
+  per agent (`raildoc/agent.py`), and `tests/test_agent_loop.py` guards against regressions. The same bug would have broken the second
+  question in every Streamlit chat.
+
 > All documents and questions are synthetic. The point of the evaluation is the method (measure, find the weak spots, improve, re-measure),
 > not the absolute numbers.
 
@@ -194,7 +212,7 @@ Full answers are saved to `eval/results/questions_hard_answers.csv`.
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q        # 43 tests
+python -m pytest -q        # 45 tests
 ```
 
 Tests are fully offline (hashing embedder + in-memory vector store), so they run in CI in seconds.

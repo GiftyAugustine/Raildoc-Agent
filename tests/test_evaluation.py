@@ -37,6 +37,14 @@ def test_wrong_value_and_missing_citation_fail():
     assert r["value_ok"] is False and r["cited_ok"] is False
 
 
+def test_expect_accepts_alternative_wordings():
+    q = {"question": "Ballast grading?", "source": "RTDG-02_Track_Components.pdf", "section": "3 Sleepers and Ballast",
+         "expect": ["31.5/63", "31.5mm-63mm"]}
+    # real answer from the agent run: en dash and spaces instead of a slash
+    assert check_answer(q, "crushed hard rock with a grading of 31.5 mm \u2013 63 mm [RTDG-02]")["value_ok"] is True
+    assert check_answer(q, "grading 16/32 mm [RTDG-02]")["value_ok"] is False
+
+
 def test_multi_section_accepts_any_expected_document():
     assert check_answer(Q_MULTI, "Standard rail is 60E1 [RTDG-02, p. 1, § 2].")["cited_ok"] is True
 

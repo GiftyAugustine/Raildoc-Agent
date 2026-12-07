@@ -4,6 +4,7 @@ Retrieval metrics (Hit@k, MRR) only tell us whether the right section was *found
 These checks look at the agent's final *answer*:
 
 * value_ok - the expected value or key phrase appears in the answer
+             ("expect" can be one string or a list of acceptable alternatives)
 * cited_ok - the answer cites the expected document (e.g. "RTDG-01")
 * refused  - for unanswerable questions, the agent says the documents don't cover it
              instead of inventing an answer
@@ -50,10 +51,11 @@ def check_answer(question: dict, answer: str) -> dict:
         return {"answerable": False, "value_ok": None, "cited_ok": None, "refused": bool(REFUSAL.search(answer))}
 
     expect = question.get("expect")
+    alternatives = [expect] if isinstance(expect, str) else (expect or [])
     norm = normalize(answer)
     return {
         "answerable": True,
-        "value_ok": None if expect is None else normalize(expect) in norm,
+        "value_ok": None if not alternatives else any(normalize(a) in norm for a in alternatives),
         "cited_ok": any(normalize(i) in norm for i in ids),
         "refused": bool(REFUSAL.search(answer)),
     }
