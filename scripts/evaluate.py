@@ -4,8 +4,14 @@
 * MRR   - mean of 1/rank of the first correct result (1.0 = always first).
 
 Run after ingesting the sample docs:
-    python scripts/evaluate.py --k 3
-Writes eval/results/retrieval_eval.csv and a bar chart PNG.
+    python scripts/evaluate.py --k 3                                    # basic set (15 questions)
+    python scripts/evaluate.py --k 3 --questions eval/questions_hard.json  # harder set
+Writes eval/results/<name>.csv and a bar chart PNG.
+
+Question format: {"question", "source", "section"} or, when several sections are
+acceptable, {"question", "answers": [{"source", "section"}, ...]}. Questions with
+"source": null are unanswerable from the documents; they are skipped here (there is
+no correct section to find) and used by scripts/evaluate_answers.py instead.
 """
 
 from __future__ import annotations
@@ -22,16 +28,23 @@ import pandas as pd
 from raildoc.services import build_services
 
 
+def targets(q: dict) -> set[tuple[str, str]]:
+    """Acceptable (source, section) pairs for a question; empty set = unanswerable."""
+    if "answers" in q:
+        return {(a["source"], a["section"]) for a in q["answers"]}
+    return {(q["source"], q["section"])} if q.get("source") else set()
+
+
 def evaluate(services, questions: list[dict], k: int = 3) -> pd.DataFrame:
     rows = []
+    answerable = [q for q in questions if targets(q)]
     for mode in ("vector", "keyword", "hybrid"):
-        for q in questions:
+        for q in answerable:
             results = services.retriever.search(q["question"], k=k, mode=mode)
-            rank = next(
-                (i for i, r in enumerate(results, 1) if r.chunk.source == q["source"] and r.chunk.section == q["section"]),
-                None,
-            )
-            rows.append({"mode": mode, "question": q["question"], "rank": rank, "hit": rank is not None, "rr": 1 / rank if rank else 0.0})
+            ok = targets(q)
+            rank = next((i for i, r in enumerate(results, 1) if (r.chunk.source, r.chunk.section) in ok), None)
+            rows.append({"mode": mode, "type": q.get("type", "basic"), "question": q["question"],
+                         "rank": rank, "hit": rank is not None, "rr": 1 / rank if rank else 0.0})
     return pd.DataFrame(rows)
 
 
@@ -67,10 +80,16 @@ def main():
     summary = summarize(df, args.k)
     out = Path("eval/results")
     out.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out / "retrieval_eval.csv", index=False)
-    plot(summary, out / "retrieval_eval.png", args.k)
-    print(f"Embedding model: {services.embedder.name} | {len(questions)} questions\n")
+    name = Path(args.questions).stem
+    df.to_csv(out / f"{name}_retrieval.csv", index=False)
+    plot(summary, out / f"{name}_retrieval.png", args.k)
+    skipped = len(questions) - df["question"].nunique()
+    print(f"Embedding model: {services.embedder.name} | {df['question'].nunique()} answerable questions"
+          + (f" ({skipped} unanswerable skipped)" if skipped else "") + "\n")
     print(summary.to_string())
+    if df["type"].nunique() > 1:
+        by_type = df[df["mode"] == "hybrid"].groupby("type").agg(n=("hit", "size"), **{f"hit@{args.k}": ("hit", "mean"), "mrr": ("rr", "mean")})
+        print("\nHybrid by question type:\n" + by_type.round(3).to_string())
     misses = df[(df["mode"] == "hybrid") & ~df["hit"]]
     if len(misses):
         print("\nHybrid misses:\n" + "\n".join(" - " + q for q in misses["question"]))

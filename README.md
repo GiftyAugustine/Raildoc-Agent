@@ -26,7 +26,7 @@ Engineers ask questions in plain English; the agent searches technical guideline
 | Domain tools | Cant / cant deficiency check, minimum curve radius, gradient check | Python |
 | LLM | Local & free via Ollama, or any OpenAI-compatible API (tested with Groq) | Ollama, OpenAI-like |
 | Serving | REST API with OpenAPI docs; chat UI with tool trace | FastAPI, Streamlit |
-| Quality | Unit tests (offline), retrieval evaluation (Hit@k, MRR), CI | pytest, pandas, matplotlib, GitHub Actions |
+| Quality | Unit tests (offline), retrieval evaluation (Hit@k, MRR) on a basic and a hard question set, answer-level agent evaluation, CI | pytest, pandas, matplotlib, GitHub Actions |
 | Deployment | API + UI + Ollama in one command | Docker, docker compose |
 
 ## Architecture
@@ -138,21 +138,63 @@ Note: the Docker setup is the full local option (PyTorch + Ollama) and needs sev
 
 ## Evaluation
 
+Two levels: **retrieval** (is the right section found?) and **answers** (is the agent's final answer right?).
+
+### Question sets
+
+| Set | Questions | What it tests |
+|---|---|---|
+| `eval/questions.json` | 15 | Basic: questions mostly share key words with the guideline text |
+| `eval/questions_hard.json` | 28 | 14 paraphrased + 8 synonym questions with little word overlap ("goods trains" for *freight*, "easement curve" for *transition curve*, "cross ties" for *sleepers*), 2 that need two sections, 4 **unanswerable** ones that aren't covered by the documents |
+
+### Retrieval results
+
 ```bash
 python scripts/evaluate.py --k 3
+python scripts/evaluate.py --k 3 --questions eval/questions_hard.json
 ```
 
-Measures **Hit@3** and **MRR** of vector, keyword and hybrid search on `eval/questions.json`
-(15 questions with the expected source section) and saves a CSV + chart to `eval/results/`.
+Hit@3 = share of questions whose correct section is in the top 3. MRR = mean of 1/rank of the first correct
+result (1.0 = always first). Measured with the lite setup (`EMBEDDING_MODEL=hashing`), k = 3:
 
-> The bundled question set is small and the sample documents are synthetic, so scores are high.
-> Add your own documents and harder questions for a meaningful benchmark.
+| Search | Basic set: Hit@3 | Basic set: MRR | Hard set: Hit@3 | Hard set: MRR |
+|---|---|---|---|---|
+| Vector only | 1.00 | 0.97 | 0.71 | 0.58 |
+| BM25 keyword only | 1.00 | 1.00 | **0.79** | 0.69 |
+| **Hybrid (RRF)** | 1.00 | 1.00 | 0.75 | **0.71** |
+
+What the numbers show:
+
+- **The basic set is too easy.** Every method scores close to 100 %, so it can't show the difference between methods or the effect of improvements.
+- **Paraphrases are the weak spot.** On the hard set, hybrid search finds 88 % of synonym questions but only 64 % of paraphrased ones. Misses include
+  *"What slope is allowed alongside platforms?"* and *"Where are wooden ties still allowed?"*.
+- **Hybrid ranks best (highest MRR), but it isn't automatically better on every metric.** With the weak hashing embedder, fusing in the vector
+  ranking costs one Hit@3 compared to BM25 alone. A real embedding model should help most on exactly the paraphrased questions; measuring that
+  with `BAAI/bge-small-en-v1.5` is the next comparison.
+
+### Answer-level evaluation
+
+```bash
+python scripts/evaluate_answers.py            # needs a working LLM in .env; ~30 agent runs
+```
+
+This runs the agent on every question of the hard set and checks the final answer (`raildoc/evaluation.py`):
+
+- **value correct:** the expected value or key phrase appears in the answer
+- **document cited:** the answer cites the expected guideline (e.g. `RTDG-01`)
+- **refused:** for unanswerable questions, the agent says the documents don't cover it instead of inventing a value
+
+The checks are simple string rules. They are cheap and deterministic, but strict, so every row marked `CHECK` should be read by hand.
+Full answers are saved to `eval/results/questions_hard_answers.csv`.
+
+> All documents and questions are synthetic. The point of the evaluation is the method (measure, find the weak spots, improve, re-measure),
+> not the absolute numbers.
 
 ## Tests
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q        # 36 tests
+python -m pytest -q        # 43 tests
 ```
 
 Tests are fully offline (hashing embedder + in-memory vector store), so they run in CI in seconds.
@@ -181,10 +223,11 @@ raildoc/
   agent.py             LlamaIndex FunctionAgent / ReActAgent
   llm.py               Ollama or OpenAI-compatible LLM
   services.py          wires everything together
+  evaluation.py        answer checks for the agent evaluation
   api.py               FastAPI app
 app/streamlit_app.py   chat UI
 docs/images/           screenshots for this README
-scripts/               make_sample_docs, ingest, ask, evaluate
+scripts/               make_sample_docs, ingest, ask, evaluate (retrieval), evaluate_answers (agent)
 tests/                 pytest suite
 ```
 
